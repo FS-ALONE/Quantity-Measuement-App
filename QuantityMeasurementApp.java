@@ -1,10 +1,21 @@
 public class QuantityMeasurementApp {
 
-    // Step 1 — Enum for Units
+    // Updated Enum with new units
     enum LengthUnit {
 
-        FEET(1.0),          // Base unit
-        INCH(1.0 / 12.0);   // 1 inch = 1/12 feet
+        // Base unit chosen: FEET
+        FEET(1.0),
+
+        // 1 inch = 1/12 feet
+        INCH(1.0 / 12.0),
+
+        // 1 yard = 3 feet
+        YARD(3.0),
+
+        // 1 cm = 0.393701 inch
+        // Convert inch → feet
+        // 0.393701 / 12 feet
+        CENTIMETER(0.393701 / 12.0);
 
         private final double conversionFactor;
 
@@ -17,43 +28,44 @@ public class QuantityMeasurementApp {
         }
     }
 
-    // Step 2 — Generic Quantity Class
+    // Generic Quantity Class (same as UC3)
     static class QuantityLength {
 
         private final double value;
         private final LengthUnit unit;
 
-        // Constructor
-        public QuantityLength(double value, LengthUnit unit) {
+        public QuantityLength(double value,
+                              LengthUnit unit) {
 
             if (unit == null) {
-                throw new IllegalArgumentException("Unit cannot be null");
+                throw new IllegalArgumentException(
+                        "Unit cannot be null");
             }
 
             this.value = value;
             this.unit = unit;
         }
 
-        // Convert to base unit (feet)
+        // Convert everything to feet
         private double toBaseUnit() {
-            return value * unit.getConversionFactor();
+
+            return value *
+                   unit.getConversionFactor();
         }
 
-        // Override equals method
         @Override
         public boolean equals(Object obj) {
 
-            // Same reference
             if (this == obj)
                 return true;
 
-            // Null and type check
-            if (obj == null || getClass() != obj.getClass())
+            if (obj == null ||
+                getClass() != obj.getClass())
                 return false;
 
-            QuantityLength other = (QuantityLength) obj;
+            QuantityLength other =
+                    (QuantityLength) obj;
 
-            // Compare after converting to base unit
             return Double.compare(
                     this.toBaseUnit(),
                     other.toBaseUnit()
@@ -61,33 +73,55 @@ public class QuantityMeasurementApp {
         }
     }
 
-    // Main method (Demo)
+    // Demo main method
     public static void main(String[] args) {
 
-        // 1 foot = 12 inches
+        // 1 yard = 3 feet
         QuantityLength q1 =
-                new QuantityLength(1.0, LengthUnit.FEET);
+                new QuantityLength(
+                        1.0,
+                        LengthUnit.YARD
+                );
 
         QuantityLength q2 =
-                new QuantityLength(12.0, LengthUnit.INCH);
-
-        boolean result1 = q1.equals(q2);
+                new QuantityLength(
+                        3.0,
+                        LengthUnit.FEET
+                );
 
         System.out.println(
-                "1 foot == 12 inches : " + result1
+                "1 yard == 3 feet : "
+                        + q1.equals(q2)
         );
 
-        // Same-unit equality
+        // 1 yard = 36 inches
         QuantityLength q3 =
-                new QuantityLength(1.0, LengthUnit.INCH);
-
-        QuantityLength q4 =
-                new QuantityLength(1.0, LengthUnit.INCH);
-
-        boolean result2 = q3.equals(q4);
+                new QuantityLength(
+                        36.0,
+                        LengthUnit.INCH
+                );
 
         System.out.println(
-                "1 inch == 1 inch : " + result2
+                "1 yard == 36 inches : "
+                        + q1.equals(q3)
+        );
+
+        // Centimeter check
+        QuantityLength q4 =
+                new QuantityLength(
+                        1.0,
+                        LengthUnit.CENTIMETER
+                );
+
+        QuantityLength q5 =
+                new QuantityLength(
+                        0.393701,
+                        LengthUnit.INCH
+                );
+
+        System.out.println(
+                "1 cm == 0.393701 inch : "
+                        + q4.equals(q5)
         );
     }
 }

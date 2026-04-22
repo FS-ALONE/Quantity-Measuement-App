@@ -1,60 +1,109 @@
-// UC8: Refactored Design with Standalone LengthUnit Enum
-// Single File Implementation
+// UC9: Weight Measurement Equality, Conversion, Addition
+// Single Combined Code
 
-// Standalone Enum (UC8 Requirement)
-enum LengthUnit {
+import java.util.Objects;
 
-    FEET(1.0),                 // Base Unit
-    INCHES(1.0 / 12.0),        // 1 inch = 1/12 feet
-    YARDS(3.0),                // 1 yard = 3 feet
-    CENTIMETERS(1.0 / 30.48);  // 1 cm = 1/30.48 feet
+// =============================
+// WeightUnit ENUM (Standalone)
+// =============================
+enum WeightUnit {
 
-    private final double factor;
+    KILOGRAM(1.0),        // Base Unit
+    GRAM(0.001),          // 1 g = 0.001 kg
+    POUND(0.453592);      // 1 lb ≈ 0.453592 kg
 
-    LengthUnit(double factor) {
-        this.factor = factor;
+    private final double conversionFactor;
+
+    WeightUnit(double conversionFactor) {
+        this.conversionFactor = conversionFactor;
     }
 
-    // Convert value to base unit (feet)
+    public double getConversionFactor() {
+        return conversionFactor;
+    }
+
+    // Convert value to base unit (Kilogram)
     public double convertToBaseUnit(double value) {
-        return value * factor;
+        return value * conversionFactor;
     }
 
-    // Convert value from base unit (feet)
+    // Convert from base unit (Kilogram) to this unit
     public double convertFromBaseUnit(double baseValue) {
-        return baseValue / factor;
+        return baseValue / conversionFactor;
     }
 }
 
 
-
-// QuantityLength Class (Delegates conversion to LengthUnit)
-class QuantityLength {
+// =====================================
+// QuantityWeight CLASS
+// =====================================
+class QuantityWeight {
 
     private final double value;
-    private final LengthUnit unit;
+    private final WeightUnit unit;
+
+    private static final double EPSILON = 1e-6;
 
     // Constructor
-    public QuantityLength(double value, LengthUnit unit) {
+    public QuantityWeight(double value, WeightUnit unit) {
 
-        if (unit == null) {
+        if (unit == null)
             throw new IllegalArgumentException("Unit cannot be null");
-        }
 
-        if (!Double.isFinite(value)) {
+        if (!Double.isFinite(value))
             throw new IllegalArgumentException("Invalid numeric value");
-        }
 
         this.value = value;
         this.unit = unit;
     }
 
-    // Convert to another unit (UC5–UC8)
-    public QuantityLength convertTo(LengthUnit targetUnit) {
+    public double getValue() {
+        return value;
+    }
 
-        if (targetUnit == null) {
+    public WeightUnit getUnit() {
+        return unit;
+    }
+
+    // =============================
+    // Equality Comparison
+    // =============================
+    @Override
+    public boolean equals(Object obj) {
+
+        if (this == obj)
+            return true;
+
+        if (obj == null || getClass() != obj.getClass())
+            return false;
+
+        QuantityWeight other = (QuantityWeight) obj;
+
+        double thisBase =
+                this.unit.convertToBaseUnit(this.value);
+
+        double otherBase =
+                other.unit.convertToBaseUnit(other.value);
+
+        return Math.abs(thisBase - otherBase) < EPSILON;
+    }
+
+    @Override
+    public int hashCode() {
+
+        double baseValue =
+                unit.convertToBaseUnit(value);
+
+        return Objects.hash(baseValue);
+    }
+
+    // =============================
+    // Conversion Method
+    // =============================
+    public QuantityWeight convertTo(WeightUnit targetUnit) {
+
+        if (targetUnit == null)
             throw new IllegalArgumentException("Target unit cannot be null");
-        }
 
         double baseValue =
                 unit.convertToBaseUnit(value);
@@ -62,180 +111,128 @@ class QuantityLength {
         double convertedValue =
                 targetUnit.convertFromBaseUnit(baseValue);
 
-        return new QuantityLength(
-                convertedValue,
-                targetUnit
-        );
+        return new QuantityWeight(convertedValue, targetUnit);
     }
 
-    // Add two quantities with target unit (UC6–UC7–UC8)
-    public QuantityLength add(
-            QuantityLength other,
-            LengthUnit targetUnit) {
+    // =============================
+    // Addition (Implicit Target Unit)
+    // Result in First Operand Unit
+    // =============================
+    public QuantityWeight add(QuantityWeight other) {
 
-        if (other == null) {
-            throw new IllegalArgumentException("Other quantity cannot be null");
-        }
+        return add(other, this.unit);
+    }
 
-        if (targetUnit == null) {
+    // =============================
+    // Addition (Explicit Target Unit)
+    // =============================
+    public QuantityWeight add(
+            QuantityWeight other,
+            WeightUnit targetUnit) {
+
+        if (other == null)
+            throw new IllegalArgumentException("Second operand cannot be null");
+
+        if (targetUnit == null)
             throw new IllegalArgumentException("Target unit cannot be null");
-        }
 
-        double baseValue1 =
-                unit.convertToBaseUnit(this.value);
+        double thisBase =
+                this.unit.convertToBaseUnit(this.value);
 
-        double baseValue2 =
+        double otherBase =
                 other.unit.convertToBaseUnit(other.value);
 
         double sumBase =
-                baseValue1 + baseValue2;
+                thisBase + otherBase;
 
-        double result =
+        double resultValue =
                 targetUnit.convertFromBaseUnit(sumBase);
 
-        return new QuantityLength(
-                result,
-                targetUnit
-        );
+        return new QuantityWeight(resultValue, targetUnit);
     }
 
-    // Equality Check (UC1–UC8)
-    @Override
-    public boolean equals(Object obj) {
-
-        if (this == obj)
-            return true;
-
-        if (obj == null ||
-                getClass() != obj.getClass())
-            return false;
-
-        QuantityLength other =
-                (QuantityLength) obj;
-
-        double base1 =
-                unit.convertToBaseUnit(this.value);
-
-        double base2 =
-                other.unit.convertToBaseUnit(other.value);
-
-        return Double.compare(base1, base2) == 0;
-    }
-
-    // toString Method
     @Override
     public String toString() {
 
-        return "Quantity("
-                + value
-                + ", "
-                + unit
-                + ")";
+        return "Quantity(" +
+                value +
+                ", " +
+                unit +
+                ")";
     }
 }
 
 
-
-// Main Application Class
+// =====================================
+// QuantityMeasurementApp (Demo)
+// =====================================
 public class QuantityMeasurementApp {
 
     public static void main(String[] args) {
 
-        // Equality Test
-        QuantityLength q1 =
-                new QuantityLength(
-                        1.0,
-                        LengthUnit.FEET
-                );
+        QuantityWeight w1 =
+                new QuantityWeight(1.0, WeightUnit.KILOGRAM);
 
-        QuantityLength q2 =
-                new QuantityLength(
-                        12.0,
-                        LengthUnit.INCHES
-                );
+        QuantityWeight w2 =
+                new QuantityWeight(1000.0, WeightUnit.GRAM);
 
-        System.out.println(
-                "Equality Test: "
-                        + q1.equals(q2)
-        );
+        QuantityWeight w3 =
+                new QuantityWeight(2.20462, WeightUnit.POUND);
 
-
-
-        // Conversion Test
-        QuantityLength converted =
-                q1.convertTo(
-                        LengthUnit.INCHES
-                );
+        // =============================
+        // Equality Tests
+        // =============================
 
         System.out.println(
-                "Conversion Test: "
-                        + converted
-        );
-
-
-
-        // Addition Test
-        QuantityLength sum =
-                q1.add(
-                        q2,
-                        LengthUnit.FEET
-                );
+                w1.equals(w2)); // true
 
         System.out.println(
-                "Addition Test: "
-                        + sum
-        );
+                w1.equals(w3)); // true (approx)
 
 
-
-        // Yard Addition
-        QuantityLength yard1 =
-                new QuantityLength(
-                        1.0,
-                        LengthUnit.YARDS
-                );
-
-        QuantityLength feet1 =
-                new QuantityLength(
-                        3.0,
-                        LengthUnit.FEET
-                );
-
-        QuantityLength yardResult =
-                yard1.add(
-                        feet1,
-                        LengthUnit.YARDS
-                );
+        // =============================
+        // Conversion Tests
+        // =============================
 
         System.out.println(
-                "Yard Addition: "
-                        + yardResult
-        );
-
-
-
-        // CM Conversion Test
-        QuantityLength cm =
-                new QuantityLength(
-                        2.54,
-                        LengthUnit.CENTIMETERS
-                );
+                w1.convertTo(WeightUnit.GRAM));
 
         System.out.println(
-                "CM to Inches: "
-                        + cm.convertTo(
-                        LengthUnit.INCHES
-                )
-        );
+                w2.convertTo(WeightUnit.POUND));
 
 
+        // =============================
+        // Addition Tests
+        // =============================
 
-        // Direct Enum Conversion Test
+        // Implicit target unit
         System.out.println(
-                "12 inches to feet: "
-                        + LengthUnit.INCHES
-                        .convertToBaseUnit(12.0)
-        );
+                w1.add(w2));
+
+        // Explicit target unit
+        System.out.println(
+                w1.add(w2, WeightUnit.GRAM));
+
+        System.out.println(
+                w3.add(w1, WeightUnit.POUND));
+
+
+        // =============================
+        // Edge Cases
+        // =============================
+
+        QuantityWeight zero =
+                new QuantityWeight(0.0, WeightUnit.GRAM);
+
+        System.out.println(
+                w1.add(zero));
+
+
+        QuantityWeight negative =
+                new QuantityWeight(-2000.0, WeightUnit.GRAM);
+
+        System.out.println(
+                w1.add(negative));
 
     }
 }
